@@ -10,6 +10,7 @@ import sys
 import tomllib
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlsplit
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SITE = REPO_ROOT / "html"
@@ -63,6 +64,16 @@ def validate_seminar(item: dict, index: int) -> None:
         raise ValueError(f"seminars[{index}] video_only cannot list presentation artifacts")
     if video_only and item["status"] == "published" and not re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id or ""):
         raise ValueError(f"seminars[{index}] published video_only needs a public YouTube video ID")
+
+    project_links = item.get("project_links", {})
+    if not isinstance(project_links, dict):
+        raise ValueError(f"seminars[{index}] project_links must map labels to URLs")
+    for label, url in project_links.items():
+        if not label.strip() or not isinstance(url, str) or re.search(r"[\s\\]", url):
+            raise ValueError(f"seminars[{index}] project_links needs a label and HTTPS URL")
+        parsed = urlsplit(url)
+        if parsed.scheme != "https" or not parsed.hostname or parsed.username is not None:
+            raise ValueError(f"seminars[{index}] project_links needs a label and HTTPS URL")
 
 
 def render_links(item: dict) -> str:
@@ -147,6 +158,11 @@ def render_seminar_page(site: dict, item: dict) -> str:
         ])
     if video_link:
         links.append(video_link)
+    for label, url in item.get("project_links", {}).items():
+        links.append(
+            f'<a class="card-link" href="{esc(url)}" target="_blank" '
+            f'rel="noopener noreferrer">{esc(label)} ↗</a>'
+        )
 
     subtitle = item.get("subtitle_ko")
     summary = item.get("summary_ko")

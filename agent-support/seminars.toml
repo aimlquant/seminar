@@ -57,3 +57,7 @@ presenters = ["핀조이"]
 status = "published"
 video_only = true
 youtube_video_id = "Xf54yp0INq0"
+
+[seminars.project_links]
+"krx-lean 프로젝트 사이트" = "https://pinjoy99.github.io/krx-lean/"
+"krx-lean GitHub 저장소" = "https://github.com/pinjoy99/krx-lean"
