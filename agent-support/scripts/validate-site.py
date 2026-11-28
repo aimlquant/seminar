@@ -176,6 +176,21 @@ def check_caption_numbers(page: PageParser, label: str, errors: list[str]) -> No
 
 def check_seminar(folder: Path, entry: dict, site: Path, errors: list[str]) -> None:
     rel = folder.relative_to(site.parent)
+    if entry.get("video_only"):
+        index = folder / "index.html"
+        video_id = entry.get("youtube_video_id", "")
+        if not index.is_file():
+            errors.append(f"{rel}: missing required file index.html")
+            return
+        page = index.read_text(encoding="utf-8")
+        if not isinstance(video_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id):
+            errors.append(f"{rel}: video_only needs a public YouTube video ID")
+        elif f'src="https://www.youtube-nocookie.com/embed/{video_id}"' not in page:
+            errors.append(f"{rel}/index.html: missing matching YouTube embed")
+        if any(f'href="{name}"' in page for name in ("slides.html", "report.html")):
+            errors.append(f"{rel}/index.html: video_only must not link presentation artifacts")
+        check_internal_links(index, site, errors)
+        return
     for name in REQUIRED_FILES:
         if not (folder / name).exists():
             errors.append(f"{rel}: missing required file {name}")

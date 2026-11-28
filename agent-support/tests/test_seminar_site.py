@@ -68,7 +68,10 @@ class RegistryTest(unittest.TestCase):
                 continue
             folder = HTML / "seminars" / item["slug"]
             self.assertTrue(folder.is_dir(), f"missing folder for {item['id']}")
-            for name in ("index.html", "slides.html", "report.html", "seminar.toml"):
+            files = ("index.html",) if item.get("video_only") else (
+                "index.html", "slides.html", "report.html", "seminar.toml"
+            )
+            for name in files:
                 self.assertTrue((folder / name).exists(), f"{item['id']} missing {name}")
 
 
@@ -154,7 +157,8 @@ class GeneratedPageTest(unittest.TestCase):
         for item in load(REPO_ROOT / "agent-support" / "seminars.toml")["seminars"]:
             if item.get("status") != "published":
                 continue
-            self.assertIn(f'href="{item["slug"]}/"', text)
+            prefix = "seminars/" if item.get("video_only") else ""
+            self.assertIn(f'href="{prefix}{item["slug"]}/"', text)
             self.assertIn(item["title_ko"], text)
 
     def test_seminar_pages_are_marked_generated(self) -> None:

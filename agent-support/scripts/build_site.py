@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import re
 import sys
 import tomllib
 from datetime import date
@@ -55,6 +56,13 @@ def validate_seminar(item: dict, index: int) -> None:
     video_id = item.get("youtube_video_id")
     if video_id is not None and not isinstance(video_id, str):
         raise ValueError(f"seminars[{index}] youtube_video_id must be a string")
+    video_only = item.get("video_only", False)
+    if not isinstance(video_only, bool):
+        raise ValueError(f"seminars[{index}] video_only must be a boolean")
+    if video_only and item.get("artifacts"):
+        raise ValueError(f"seminars[{index}] video_only cannot list presentation artifacts")
+    if video_only and item["status"] == "published" and not re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id or ""):
+        raise ValueError(f"seminars[{index}] published video_only needs a public YouTube video ID")
 
 
 def render_links(item: dict) -> str:
@@ -85,9 +93,12 @@ def render_card(item: dict) -> str:
     summary = item.get("summary_ko")
     scope = item.get("scope_ko")
 
+    card_path = f'{item["slug"]}/'
+    if item.get("video_only"):
+        card_path = f"seminars/{card_path}"
     lines = [
         '      <article class="card">',
-        f'        <h3><a href="{esc(item["slug"])}/">{esc(item["title_ko"])}</a></h3>',
+        f'        <h3><a href="{esc(card_path)}">{esc(item["title_ko"])}</a></h3>',
     ]
     if subtitle:
         lines.append(f'        <p class="card-subtitle">{esc(subtitle)}</p>')
@@ -128,10 +139,12 @@ def render_seminar_page(site: dict, item: dict) -> str:
         video_block = '    <p class="note">공개 영상은 준비 중입니다.</p>'
         video_link = ""
 
-    links = [
-        '<a class="card-link card-link--primary" href="slides.html">발표자료 보기</a>',
-        '<a class="card-link" href="report.html">상세 리포트</a>',
-    ]
+    links = []
+    if not item.get("video_only"):
+        links.extend([
+            '<a class="card-link card-link--primary" href="slides.html">발표자료 보기</a>',
+            '<a class="card-link" href="report.html">상세 리포트</a>',
+        ])
     if video_link:
         links.append(video_link)
 
@@ -286,7 +299,7 @@ def main() -> int:
             if item.get("status") != "published":
                 continue
             folder = site_root / "seminars" / str(item["slug"])
-            if not folder.is_dir():
+            if not folder.is_dir() and not item.get("video_only"):
                 raise ValueError(
                     f"published seminar {item['id']} has no folder at {folder}; "
                     f"run new-seminar.py first"

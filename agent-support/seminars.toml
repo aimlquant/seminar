@@ -44,3 +44,16 @@ artifacts = [
   { kind = "slides", label = "발표자료", url = "seminars/options-market-quant-automation/slides.html" },
   { kind = "report", label = "상세 리포트", url = "seminars/options-market-quant-automation/report.html" },
 ]
+
+[[seminars]]
+id = "company-and-project-introduction"
+slug = "company-and-project-introduction"
+series = "퀀트 특별세미나"
+title_ko = "회사와 프로젝트 소개"
+summary_ko = "AI·ML·Quant 퀀트 특별세미나에서 핀조이님이 회사와 개인 프로젝트를 소개합니다."
+date = "2026-11-28"
+duration_minutes = 34
+presenters = ["핀조이"]
+status = "published"
+video_only = true
+youtube_video_id = "Xf54yp0INq0"
